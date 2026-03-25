@@ -13,26 +13,27 @@ body{background:#0a0a12;color:#fff;font-family:Impact,'Arial Black',sans-serif;o
 
 /* Title */
 #title{flex-direction:column;text-align:center;padding:40px;
-  background:linear-gradient(180deg,#0a0a12 0%,#1a0a2e 50%,#0a0a12 100%)}
+  background:linear-gradient(180deg,#0a0a12 0%,#1a0a2e 50%,#0a0a12 100%);overflow:hidden}
 #title h1{font-size:52px;letter-spacing:2px;
   background:linear-gradient(180deg,#ff0,#f80,#f00);-webkit-background-clip:text;-webkit-text-fill-color:transparent;
-  text-shadow:none;margin-bottom:4px}
+  text-shadow:none;margin-bottom:4px;animation:titlePulse 2s ease-in-out infinite}
+@keyframes titlePulse{0%,100%{transform:scale(1)}50%{transform:scale(1.03)}}
 #title .sub{font-size:16px;color:#888;font-family:Arial,sans-serif;margin-bottom:40px;letter-spacing:1px}
-#title .arrows{font-size:60px;margin-bottom:20px;letter-spacing:16px}
+#title .arrows{font-size:60px;margin-bottom:20px;letter-spacing:16px;animation:floatEmoji 3s ease-in-out infinite}
+@keyframes floatEmoji{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
 .btn{display:inline-block;padding:14px 44px;font-size:22px;font-family:Impact,sans-serif;
   color:#000;background:linear-gradient(180deg,#ff0,#f80);border:3px solid #f00;
   border-radius:4px;cursor:pointer;text-transform:uppercase;letter-spacing:2px;
-  transition:transform .1s}
+  transition:transform .1s;position:relative;z-index:2}
 .btn:hover{transform:scale(1.05)}
-#title .note{margin-top:24px;font-size:12px;color:#555;font-family:Arial,sans-serif;line-height:1.6}
+#title .note{margin-top:24px;font-size:12px;color:#555;font-family:Arial,sans-serif;line-height:1.6;position:relative;z-index:2}
 #title .wmark{position:absolute;bottom:12px;right:16px;font-size:11px;color:#333;
   font-family:'Comic Sans MS',cursive;font-style:italic}
+#title canvas{position:absolute;inset:0;z-index:0}
 
 /* Game */
 #game{background:#0a0a12}
 #game-canvas{display:block}
-#webcam-mini{position:absolute;bottom:10px;right:10px;width:120px;height:90px;
-  border:2px solid #333;border-radius:6px;z-index:10;transform:scaleX(-1)}
 
 /* HUD */
 #hud-score{position:absolute;top:12px;right:16px;font-size:28px;z-index:10;
@@ -42,17 +43,24 @@ body{background:#0a0a12;color:#fff;font-family:Impact,'Arial Black',sans-serif;o
 #hud-combo.show{opacity:1}
 #hud-health{position:absolute;top:12px;left:16px;z-index:10;display:flex;align-items:center;gap:8px}
 #hud-health span{font-size:14px;color:#888}
-#health-bar{width:140px;height:14px;background:#222;border:1px solid #444;border-radius:2px;overflow:hidden}
+#health-bar{width:140px;height:14px;background:#222;border:1px solid #444;border-radius:2px;overflow:hidden;
+  transition:box-shadow .3s}
 #health-fill{height:100%;background:linear-gradient(90deg,#f00,#0f0);transition:width .2s}
+.health-low #health-bar{box-shadow:0 0 12px rgba(255,0,0,.6);animation:hpPulse .5s ease-in-out infinite}
+@keyframes hpPulse{0%,100%{box-shadow:0 0 8px rgba(255,0,0,.4)}50%{box-shadow:0 0 18px rgba(255,0,0,.8)}}
 
 /* Grade flash */
 #grade-flash{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%) scale(0);
   font-size:56px;z-index:20;opacity:0;pointer-events:none;
   transition:all .15s cubic-bezier(.68,-.55,.27,1.55);text-shadow:0 0 20px rgba(255,255,0,.6)}
-#grade-flash.show{transform:translate(-50%,-50%) scale(1);opacity:1}
-#grade-flash.perfect{color:#0f0}
-#grade-flash.good{color:#ff0}
-#grade-flash.miss{color:#f00}
+#grade-flash.show{transform:translate(-50%,-50%) scale(1.2);opacity:1}
+#grade-flash.perfect{color:#0f0;text-shadow:0 0 30px rgba(0,255,0,.8),0 0 60px rgba(0,255,0,.4)}
+#grade-flash.good{color:#ff0;text-shadow:0 0 20px rgba(255,255,0,.6)}
+#grade-flash.miss{color:#f00;text-shadow:0 0 20px rgba(255,0,0,.6)}
+
+/* Near-death overlay */
+#death-vignette{position:absolute;inset:0;z-index:5;pointer-events:none;opacity:0;
+  box-shadow:inset 0 0 80px rgba(255,0,0,.6);transition:opacity .3s}
 
 /* Loading */
 #load{position:absolute;inset:0;background:#0a0a12;z-index:50;display:none;
@@ -82,6 +90,9 @@ body{background:#0a0a12;color:#fff;font-family:Impact,'Arial Black',sans-serif;o
 .shake{animation:shk .15s ease-in-out}
 @keyframes shk{0%,100%{transform:translate(0)}25%{transform:translate(-3px,2px)}
   50%{transform:translate(3px,-2px)}75%{transform:translate(-2px,3px)}}
+.miss-shake{animation:mshk .2s ease-in-out}
+@keyframes mshk{0%,100%{transform:translate(0)}25%{transform:translate(2px,0)}
+  50%{transform:translate(-2px,0)}75%{transform:translate(1px,0)}}
 
 video#vid{display:none}
 </style>
@@ -89,6 +100,7 @@ video#vid{display:none}
 <body>
 
 <div id="title" class="screen active">
+  <canvas id="title-bg"></canvas>
   <div class="arrows">😮 😲 😙 🤨</div>
   <h1>FACE DANCE REVOLUTION</h1>
   <p class="sub">Your face is the controller. Your dignity is the price.</p>
@@ -99,7 +111,7 @@ video#vid{display:none}
 
 <div id="game" class="screen">
   <canvas id="game-canvas"></canvas>
-  <video id="webcam-mini" playsinline muted></video>
+  <div id="death-vignette"></div>
   <div id="hud-score">0</div>
   <div id="hud-combo">COMBO x0</div>
   <div id="hud-health"><span>HP</span><div id="health-bar"><div id="health-fill" style="width:100%"></div></div></div>
@@ -125,8 +137,9 @@ video#vid{display:none}
 <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/blazeface/dist/blazeface.js"></script>
 <script>
 /* ════════════════════════════════════════
-   FACE DANCE REVOLUTION
+   FACE DANCE REVOLUTION v2
    DDR but the arrows are your face
+   now with 300% more visual nonsense
    ════════════════════════════════════════ */
 
 const W=640, H=480;
@@ -135,97 +148,147 @@ const EXPRESSIONS=['mouth','brows','tiltL','tiltR'];
 const EXPR_LABELS=['MOUTH\nOPEN','BROWS\nUP','TILT\nLEFT','TILT\nRIGHT'];
 const EXPR_EMOJI=['😮','😲','😙','🤨'];
 const EXPR_COLORS=['#00ffff','#ff00ff','#00ff00','#ffff00'];
+const EXPR_COLORS_RGB=[[0,255,255],[255,0,255],[0,255,0],[255,255,0]];
 
-// Game layout
 const LANE_W=70, LANE_GAP=12;
 const TOTAL_W=LANE_COUNT*LANE_W+(LANE_COUNT-1)*LANE_GAP;
-const HIT_Y=H-80; // where notes should be hit
+const HIT_Y=H-80;
 const NOTE_SIZE=50;
 
-// Timing windows (pixels from hit zone)
 const PERFECT_WINDOW=22;
 const GOOD_WINDOW=45;
 
-// Difficulty
 const BASE_BPM=80;
-const BPM_RAMP=2; // BPM increase per 10 seconds
+const BPM_RAMP=2;
 const MAX_BPM=160;
 
 /* ── State ── */
-let mdl=null,vid,gc,gx,miniVid,shameC,shameX;
+let mdl=null,vid,gc,gx,shameC,shameX;
+let camCanvas,camCtx; // offscreen canvas for webcam feed
 let state='title';
 let score=0,combo=0,maxCombo=0,perfects=0,goods=0,misses=0,health=100;
 let notes=[],nextNoteT=0,beatInterval=0;
 let t0=0,elapsed=0;
-let cal=null; // calibration data {noseMouth, eyeAngle, faceH}
-let detecting=false,raf=null,ac=null;
-let lastFace=null; // most recent face detection result
-let activeExpr=new Set(); // currently active expressions
+let cal=null;
+let detecting=false,raf=null;
+let lastFace=null;
+let activeExpr=new Set();
 let gradeTimer=null;
-
-/* ── Screens ── */
-function show(id){
-  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
-  document.getElementById(id).classList.add('active');
-}
-
-/* ── Audio ── */
-function initAudio(){if(!ac) ac=new AudioContext();}
-function bip(f,d,tp,v){
-  if(!ac)return;
-  const o=ac.createOscillator(),g=ac.createGain();
-  o.connect(g);g.connect(ac.destination);
-  o.type=tp||'square';o.frequency.value=f;
-  g.gain.setValueAtTime(v||.06,ac.currentTime);
-  g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);
-  o.start();o.stop(ac.currentTime+d);
-}
-function sndPerfect(){bip(880,.08,'square',.08);setTimeout(()=>bip(1100,.06,'square',.06),60);}
-function sndGood(){bip(660,.08,'square',.06);}
-function sndMiss(){bip(200,.3,'sawtooth',.06);setTimeout(()=>bip(150,.3,'sawtooth',.04),150);}
-function sndCombo(){bip(1200,.05,'square',.04);setTimeout(()=>bip(1400,.05,'square',.04),50);setTimeout(()=>bip(1600,.05,'square',.04),100);}
-function sndGameOver(){
-  bip(400,.4,'sawtooth',.1);setTimeout(()=>bip(300,.4,'sawtooth',.08),200);
-  setTimeout(()=>bip(200,.4,'sawtooth',.06),400);setTimeout(()=>bip(100,.8,'sawtooth',.04),600);
-}
-
-// Chiptune beat (plays continuously)
-let beatOsc=null,beatGain=null,beatT=0;
-function startBeat(){
-  if(!ac)return;
-  beatGain=ac.createGain();beatGain.connect(ac.destination);beatGain.gain.value=0.03;
-}
-function tickBeat(){
-  if(!ac||!beatGain)return;
-  const now=ac.currentTime;
-  if(now<beatT)return;
-  const o=ac.createOscillator();
-  o.connect(beatGain);o.type='square';
-  o.frequency.value=combo%4===0?220:110;
-  o.start(now);o.stop(now+0.05);
-  beatT=now+60/currentBPM();
-}
-function stopBeat(){beatGain=null;}
+let particles=[];
+let stars=[];
+let frameCount=0;
+let comboTier=0; // 0=normal, 1=warm, 2=hot, 3=fire
 
 function currentBPM(){
   return Math.min(MAX_BPM, BASE_BPM + Math.floor(elapsed/10)*BPM_RAMP);
 }
 
+/* ── Title Screen Starfield ── */
+let titleStars=[];
+let titleRaf=null;
+function initTitleBg(){
+  const c=document.getElementById('title-bg');
+  if(!c)return;
+  c.width=window.innerWidth;c.height=window.innerHeight;
+  const cx=c.getContext('2d');
+  titleStars=[];
+  for(let i=0;i<80;i++){
+    titleStars.push({
+      x:Math.random()*c.width,y:Math.random()*c.height,
+      r:Math.random()*2+0.5,
+      dx:(Math.random()-0.5)*0.5,dy:Math.random()*0.3+0.1,
+      color:EXPR_COLORS[Math.floor(Math.random()*4)],
+      alpha:Math.random()*0.5+0.2
+    });
+  }
+  function drawTitle(){
+    titleRaf=requestAnimationFrame(drawTitle);
+    cx.fillStyle='rgba(10,10,18,0.15)';
+    cx.fillRect(0,0,c.width,c.height);
+    for(const s of titleStars){
+      s.x+=s.dx;s.y+=s.dy;
+      if(s.y>c.height){s.y=0;s.x=Math.random()*c.width;}
+      if(s.x<0)s.x=c.width;if(s.x>c.width)s.x=0;
+      cx.globalAlpha=s.alpha*(0.5+0.5*Math.sin(frameCount*0.03+s.x));
+      cx.fillStyle=s.color;
+      cx.beginPath();cx.arc(s.x,s.y,s.r,0,Math.PI*2);cx.fill();
+    }
+    cx.globalAlpha=1;
+    frameCount++;
+  }
+  drawTitle();
+}
+initTitleBg();
+
+/* ── Screens ── */
+function show(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  if(id==='title'){initTitleBg();}
+  else if(titleRaf){cancelAnimationFrame(titleRaf);titleRaf=null;}
+}
+
+/* ── Particles ── */
+function spawnParticles(x,y,color,count,speed){
+  const [r,g,b]=color;
+  for(let i=0;i<count;i++){
+    const angle=Math.random()*Math.PI*2;
+    const vel=(Math.random()*0.6+0.4)*speed;
+    particles.push({
+      x,y,
+      vx:Math.cos(angle)*vel,
+      vy:Math.sin(angle)*vel,
+      life:1,
+      decay:0.015+Math.random()*0.02,
+      size:Math.random()*4+2,
+      r,g,b
+    });
+  }
+}
+function updateParticles(){
+  for(let i=particles.length-1;i>=0;i--){
+    const p=particles[i];
+    p.x+=p.vx;p.y+=p.vy;
+    p.vy+=0.08; // gravity
+    p.life-=p.decay;
+    if(p.life<=0)particles.splice(i,1);
+  }
+}
+function drawParticles(){
+  for(const p of particles){
+    gx.globalAlpha=p.life*0.8;
+    gx.fillStyle=`rgb(${p.r},${p.g},${p.b})`;
+    gx.beginPath();
+    gx.arc(p.x,p.y,p.size*p.life,0,Math.PI*2);
+    gx.fill();
+  }
+  gx.globalAlpha=1;
+}
+
+/* ── Stars (in-game background) ── */
+function initStars(){
+  stars=[];
+  for(let i=0;i<60;i++){
+    stars.push({
+      x:Math.random()*W,y:Math.random()*H,
+      r:Math.random()*1.5+0.3,
+      speed:Math.random()*0.5+0.1,
+      phase:Math.random()*Math.PI*2
+    });
+  }
+}
+
 /* ── Init ── */
 async function go(){
-  initAudio();
   show('game');
   document.getElementById('load').classList.add('active');
 
   vid=document.getElementById('vid');
-  miniVid=document.getElementById('webcam-mini');
   if(!vid.srcObject){
     try{
       const s=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:W},height:{ideal:H}},audio:false});
       vid.srcObject=s;
-      miniVid.srcObject=s;
       await vid.play();
-      miniVid.play();
     }catch(e){
       alert('Camera required. Allow access and try again.');
       show('title');document.getElementById('load').classList.remove('active');return;
@@ -236,6 +299,13 @@ async function go(){
   gc.width=W;gc.height=H;
   gc.style.width='100vw';gc.style.height='100vh';
   gc.style.objectFit='contain';
+
+  // Offscreen canvas for webcam capture
+  if(!camCanvas){
+    camCanvas=document.createElement('canvas');
+    camCanvas.width=W;camCanvas.height=H;
+    camCtx=camCanvas.getContext('2d',{willReadFrequently:false});
+  }
 
   shameC=document.getElementById('shame');shameX=shameC.getContext('2d');
 
@@ -251,23 +321,23 @@ async function go(){
   // Reset
   score=0;combo=0;maxCombo=0;perfects=0;goods=0;misses=0;health=100;
   notes=[];nextNoteT=0;detecting=false;cal=null;lastFace=null;
-  activeExpr.clear();
+  activeExpr.clear();particles=[];comboTier=0;frameCount=0;
+  initStars();
   document.getElementById('hud-score').textContent='0';
   document.getElementById('hud-combo').classList.remove('show');
   document.getElementById('health-fill').style.width='100%';
+  document.getElementById('death-vignette').style.opacity='0';
+  document.body.classList.remove('health-low');
 
   // Calibrate
   state='calibrate';
   document.getElementById('cal').classList.add('active');
   let calFrames=[];
-
   if(raf) cancelAnimationFrame(raf);
 
-  // Run calibration for 3 seconds
   const calStart=performance.now();
   function calLoop(){
     raf=requestAnimationFrame(calLoop);
-    // Detect face for calibration
     if(!detecting){
       detecting=true;
       detectFace().then(face=>{
@@ -276,27 +346,25 @@ async function go(){
       }).catch(()=>{detecting=false;});
     }
     if(performance.now()-calStart>3000 && state==='calibrate'){
-      // Compute calibration averages
       if(calFrames.length>5){
-        let sumNM=0,sumAngle=0,sumFH=0;
+        let sumNM=0,sumAngle=0,sumFH=0,sumBR=0;
         for(const f of calFrames){
           sumNM+=f.noseMouthDist;
           sumAngle+=f.eyeAngle;
           sumFH+=f.faceH;
+          sumBR+=f.browRatio;
         }
         const n=calFrames.length;
-        cal={noseMouth:sumNM/n, eyeAngle:sumAngle/n, faceH:sumFH/n};
+        cal={noseMouth:sumNM/n, eyeAngle:sumAngle/n, faceH:sumFH/n, browRatio:sumBR/n};
       }else{
-        // Fallback defaults
-        cal={noseMouth:30, eyeAngle:0, faceH:150};
+        cal={noseMouth:30, eyeAngle:0, faceH:150, browRatio:0.35};
       }
       state='playing';
       t0=performance.now();
       elapsed=0;
-      nextNoteT=1.5; // first note at 1.5s
+      nextNoteT=1.5;
       document.getElementById('cal').classList.remove('active');
       cancelAnimationFrame(raf);
-      startBeat();
       gameLoop();
     }
   }
@@ -305,13 +373,11 @@ async function go(){
 
 /* ── Face Detection ── */
 async function detectFace(){
-  // Draw video to offscreen (reuse game canvas temporarily during cal, or create temp)
-  const tc=document.createElement('canvas');
-  tc.width=vid.videoWidth||W;tc.height=vid.videoHeight||H;
-  const tx=tc.getContext('2d');
-  tx.drawImage(vid,0,0,tc.width,tc.height);
+  const vw=vid.videoWidth||W, vh=vid.videoHeight||H;
+  if(camCanvas.width!==vw){camCanvas.width=vw;camCanvas.height=vh;}
+  camCtx.drawImage(vid,0,0,vw,vh);
 
-  const preds=await mdl.estimateFaces(tc,false);
+  const preds=await mdl.estimateFaces(camCanvas,false);
   if(!preds.length)return null;
 
   const f=preds[0];
@@ -319,9 +385,8 @@ async function detectFace(){
   if(!lm||lm.length<6)return null;
 
   const [x1,y1]=f.topLeft,[x2,y2]=f.bottomRight;
-  const faceW=x2-x1, faceH=y2-y1;
+  const faceH=y2-y1;
 
-  // Landmarks: 0=rightEye 1=leftEye 2=nose 3=mouth 4=rightEar 5=leftEar
   const nose=lm[2], mouth=lm[3];
   const lEye=lm[1], rEye=lm[0];
 
@@ -330,7 +395,6 @@ async function detectFace(){
   const eyeAngle=Math.atan2(eyeDy,eyeDx)*180/Math.PI;
   const eyeDist=Math.sqrt(eyeDx**2+eyeDy**2);
 
-  // Brow detection: ratio of (eye center Y - face top) / faceH
   const eyeCenterY=(lEye[1]+rEye[1])/2;
   const browRatio=(eyeCenterY-y1)/faceH;
 
@@ -342,19 +406,12 @@ function detectExpressions(face){
   if(!face||!cal)return new Set();
   const expr=new Set();
 
-  // Mouth open: nose-to-mouth distance increased significantly
-  const mouthRatio=face.noseMouthDist/cal.noseMouth;
-  if(mouthRatio>1.25) expr.add('mouth');
-
-  // Eyebrows up: browRatio decreases (eyes move down = brows up pushing face top up)
-  // Actually: when brows raise, the face bounding box top moves up, so browRatio decreases
-  // Or: eye center stays same but face top goes up, so (eyeY - faceTop)/faceH decreases
+  if(face.noseMouthDist/cal.noseMouth>1.25) expr.add('mouth');
   if(cal.browRatio && face.browRatio < cal.browRatio * 0.85) expr.add('brows');
 
-  // Head tilt: eye angle deviates from calibrated angle
   const tiltDiff=face.eyeAngle-cal.eyeAngle;
-  if(tiltDiff>8) expr.add('tiltL');  // left eye drops = tilt left
-  if(tiltDiff<-8) expr.add('tiltR'); // right eye drops = tilt right
+  if(tiltDiff>8) expr.add('tiltL');
+  if(tiltDiff<-8) expr.add('tiltR');
 
   return expr;
 }
@@ -363,6 +420,7 @@ function detectExpressions(face){
 function gameLoop(){
   raf=requestAnimationFrame(gameLoop);
   if(state!=='playing')return;
+  frameCount++;
 
   elapsed=(performance.now()-t0)/1000;
   const bpm=currentBPM();
@@ -383,12 +441,9 @@ function gameLoop(){
   // Spawn notes
   if(elapsed>=nextNoteT){
     spawnNote();
-    // Next note timing: varies with BPM
     const baseGap=beatInterval;
-    // Sometimes spawn doubles
     const r=Math.random();
     if(r<0.15 && bpm>100){
-      // Double note (two at once)
       nextNoteT=elapsed+baseGap*0.1;
     }else{
       nextNoteT=elapsed+baseGap*(0.8+Math.random()*0.6);
@@ -396,25 +451,35 @@ function gameLoop(){
   }
 
   // Update notes
-  const scrollSpeed=180+elapsed*1.5; // pixels per second, speeds up
+  const scrollSpeed=180+elapsed*1.5;
   for(const note of notes){
     note.y+=scrollSpeed*(1/60);
   }
 
-  // Check for hits and misses
   checkNotes();
-
-  // Remove notes that are way past
   notes=notes.filter(n=>n.y<H+100);
+  updateParticles();
 
-  // Tick beat
-  tickBeat();
+  // Combo tier
+  if(combo>=30) comboTier=3;
+  else if(combo>=20) comboTier=2;
+  else if(combo>=10) comboTier=1;
+  else comboTier=0;
 
-  // Draw
+  // Near-death
+  const dv=document.getElementById('death-vignette');
+  if(health<20){
+    dv.style.opacity=0.4+0.3*Math.sin(frameCount*0.15);
+    document.body.classList.add('health-low');
+  }else{
+    dv.style.opacity='0';
+    document.body.classList.remove('health-low');
+  }
+
   draw();
 
-  // Update HUD
-  document.getElementById('hud-score').textContent=score;
+  // HUD
+  document.getElementById('hud-score').textContent=Math.floor(score);
   document.getElementById('health-fill').style.width=health+'%';
   if(combo>=3){
     document.getElementById('hud-combo').textContent='COMBO x'+combo;
@@ -423,21 +488,19 @@ function gameLoop(){
     document.getElementById('hud-combo').classList.remove('show');
   }
 
-  // Game over check
-  if(health<=0){
-    gameOver();
-  }
+  if(health<=0) gameOver();
 }
 
 /* ── Note Spawning ── */
 function spawnNote(){
   const lane=Math.floor(Math.random()*LANE_COUNT);
   notes.push({
-    lane:lane,
+    lane,
     expr:EXPRESSIONS[lane],
-    y:-NOTE_SIZE, // start above screen
+    y:-NOTE_SIZE,
     hit:false,
-    missed:false
+    missed:false,
+    rot:0
   });
 }
 
@@ -447,8 +510,9 @@ function checkNotes(){
     if(note.hit||note.missed)continue;
 
     const distFromHit=Math.abs(note.y-HIT_Y);
+    const laneStartX=(W-TOTAL_W)/2;
+    const nx=laneStartX+note.lane*(LANE_W+LANE_GAP)+LANE_W/2;
 
-    // Check if player is doing the right expression
     if(activeExpr.has(note.expr)){
       if(distFromHit<PERFECT_WINDOW){
         note.hit=true;
@@ -457,8 +521,9 @@ function checkNotes(){
         if(combo>maxCombo)maxCombo=combo;
         health=Math.min(100,health+2);
         showGrade('PERFECT','perfect');
-        sndPerfect();
-        if(combo%10===0)sndCombo();
+        spawnParticles(nx,HIT_Y,EXPR_COLORS_RGB[note.lane],18,4);
+        document.body.classList.add('shake');
+        setTimeout(()=>document.body.classList.remove('shake'),150);
       }else if(distFromHit<GOOD_WINDOW){
         note.hit=true;
         score+=50*(1+Math.floor(combo/10)*0.25);
@@ -466,17 +531,17 @@ function checkNotes(){
         if(combo>maxCombo)maxCombo=combo;
         health=Math.min(100,health+1);
         showGrade('GOOD','good');
-        sndGood();
+        spawnParticles(nx,HIT_Y,EXPR_COLORS_RGB[note.lane],10,3);
       }
     }
 
-    // Miss: note passed below hit zone
     if(!note.hit && note.y>HIT_Y+GOOD_WINDOW+10 && !note.missed){
       note.missed=true;
       combo=0;misses++;
       health=Math.max(0,health-8);
       showGrade('MISS','miss');
-      sndMiss();
+      document.body.classList.add('miss-shake');
+      setTimeout(()=>document.body.classList.remove('miss-shake'),200);
     }
   }
 }
@@ -486,39 +551,79 @@ function showGrade(text,cls){
   const el=document.getElementById('grade-flash');
   el.textContent=text;
   el.className=cls;
-  // Force reflow
   el.offsetHeight;
   el.classList.add('show');
-  if(cls==='perfect'){
-    document.body.classList.add('shake');
-    setTimeout(()=>document.body.classList.remove('shake'),150);
-  }
   if(gradeTimer)clearTimeout(gradeTimer);
-  gradeTimer=setTimeout(()=>el.classList.remove('show'),300);
+  gradeTimer=setTimeout(()=>el.classList.remove('show'),350);
 }
 
 /* ── Drawing ── */
 function draw(){
-  gx.fillStyle='#0a0a12';
+  // Background: dark with combo-reactive color
+  const bgHue=comboTier===0?240:comboTier===1?270:comboTier===2?300:0;
+  const bgLight=comboTier===0?4:comboTier===1?6:comboTier===2?8:10;
+  gx.fillStyle=`hsl(${bgHue},60%,${bgLight}%)`;
   gx.fillRect(0,0,W,H);
+
+  // Draw webcam feed behind lanes (semi-transparent, mirrored)
+  gx.save();
+  gx.translate(W,0);
+  gx.scale(-1,1);
+  gx.globalAlpha=0.12+comboTier*0.03;
+  gx.drawImage(vid,0,0,W,H);
+  gx.restore();
+  gx.globalAlpha=1;
+
+  // Starfield
+  for(const s of stars){
+    s.y+=s.speed*(1+comboTier*0.3);
+    if(s.y>H){s.y=0;s.x=Math.random()*W;}
+    const twinkle=0.3+0.7*Math.abs(Math.sin(frameCount*0.04+s.phase));
+    gx.globalAlpha=twinkle*0.4;
+    gx.fillStyle=comboTier>=2?EXPR_COLORS[Math.floor(s.phase*2)%4]:'#fff';
+    gx.beginPath();gx.arc(s.x,s.y,s.r,0,Math.PI*2);gx.fill();
+  }
+  gx.globalAlpha=1;
+
+  // Speed lines at high BPM
+  const bpm=currentBPM();
+  if(bpm>120){
+    const intensity=(bpm-120)/40; // 0 to 1
+    const lineCount=Math.floor(intensity*8)+2;
+    gx.strokeStyle=`rgba(255,255,255,${intensity*0.1})`;
+    gx.lineWidth=1;
+    for(let i=0;i<lineCount;i++){
+      const lx=Math.random()<0.5?Math.random()*60:W-Math.random()*60;
+      const ly=Math.random()*H;
+      const len=40+Math.random()*80;
+      gx.beginPath();gx.moveTo(lx,ly);gx.lineTo(lx,ly+len);gx.stroke();
+    }
+  }
 
   const laneStartX=(W-TOTAL_W)/2;
 
   // Draw lanes
   for(let i=0;i<LANE_COUNT;i++){
     const lx=laneStartX+i*(LANE_W+LANE_GAP);
-    // Lane background
-    gx.fillStyle='rgba(255,255,255,0.03)';
+    const [cr,cg,cb]=EXPR_COLORS_RGB[i];
+
+    // Lane background with subtle gradient
+    const lgrd=gx.createLinearGradient(lx,0,lx,H);
+    lgrd.addColorStop(0,`rgba(${cr},${cg},${cb},0.02)`);
+    lgrd.addColorStop(0.7,`rgba(${cr},${cg},${cb},0.04)`);
+    lgrd.addColorStop(1,`rgba(${cr},${cg},${cb},0.08)`);
+    gx.fillStyle=lgrd;
     gx.fillRect(lx,0,LANE_W,H);
+
     // Lane border
-    gx.strokeStyle='rgba(255,255,255,0.08)';
+    gx.strokeStyle=`rgba(${cr},${cg},${cb},0.12)`;
     gx.lineWidth=1;
     gx.strokeRect(lx,0,LANE_W,H);
 
     // Lane label at top
     gx.fillStyle=EXPR_COLORS[i];
-    gx.globalAlpha=0.3;
-    gx.font='11px Arial';
+    gx.globalAlpha=0.4;
+    gx.font='bold 11px Arial';
     gx.textAlign='center';
     const lines=EXPR_LABELS[i].split('\n');
     lines.forEach((line,li)=>{
@@ -526,97 +631,169 @@ function draw(){
     });
     gx.globalAlpha=1;
 
-    // Active expression indicator
+    // Active expression: bright gradient flood from bottom
     if(activeExpr.has(EXPRESSIONS[i])){
-      gx.fillStyle=EXPR_COLORS[i];
-      gx.globalAlpha=0.15;
+      const agrd=gx.createLinearGradient(lx,H,lx,H-200);
+      agrd.addColorStop(0,`rgba(${cr},${cg},${cb},0.35)`);
+      agrd.addColorStop(0.5,`rgba(${cr},${cg},${cb},0.12)`);
+      agrd.addColorStop(1,`rgba(${cr},${cg},${cb},0)`);
+      gx.fillStyle=agrd;
       gx.fillRect(lx,0,LANE_W,H);
-      gx.globalAlpha=1;
     }
   }
 
-  // Hit zone line
-  gx.strokeStyle='#fff';
+  // Hit zone: pulsing glow
+  const pulse=0.5+0.5*Math.sin(frameCount*0.08);
+  gx.strokeStyle=`rgba(255,255,255,${0.3+pulse*0.4})`;
   gx.lineWidth=2;
   gx.beginPath();
   gx.moveTo(laneStartX-10,HIT_Y);
   gx.lineTo(laneStartX+TOTAL_W+10,HIT_Y);
   gx.stroke();
 
-  // Hit zone glow
-  gx.strokeStyle='rgba(255,255,0,0.3)';
-  gx.lineWidth=6;
-  gx.beginPath();
-  gx.moveTo(laneStartX-10,HIT_Y);
-  gx.lineTo(laneStartX+TOTAL_W+10,HIT_Y);
-  gx.stroke();
+  // Hit zone glow halo
+  const hgrd=gx.createLinearGradient(0,HIT_Y-15,0,HIT_Y+15);
+  hgrd.addColorStop(0,'rgba(255,255,0,0)');
+  hgrd.addColorStop(0.5,`rgba(255,255,0,${0.06+pulse*0.08})`);
+  hgrd.addColorStop(1,'rgba(255,255,0,0)');
+  gx.fillStyle=hgrd;
+  gx.fillRect(laneStartX-10,HIT_Y-15,TOTAL_W+20,30);
 
-  // Hit zone label
-  gx.fillStyle='#888';
-  gx.font='10px Arial';
-  gx.textAlign='right';
-  gx.fillText('HIT ZONE',laneStartX-16,HIT_Y+4);
+  // Target receptors at hit zone
+  for(let i=0;i<LANE_COUNT;i++){
+    const lx=laneStartX+i*(LANE_W+LANE_GAP)+LANE_W/2;
+    const [cr,cg,cb]=EXPR_COLORS_RGB[i];
+    const isActive=activeExpr.has(EXPRESSIONS[i]);
+    gx.strokeStyle=isActive?`rgba(${cr},${cg},${cb},0.9)`:`rgba(${cr},${cg},${cb},0.25)`;
+    gx.lineWidth=isActive?3:2;
+    gx.beginPath();
+    gx.arc(lx,HIT_Y,NOTE_SIZE/2+2,0,Math.PI*2);
+    gx.stroke();
+    if(isActive){
+      gx.fillStyle=`rgba(${cr},${cg},${cb},0.1)`;
+      gx.fill();
+    }
+  }
 
-  // Draw notes
+  // Draw note trails and notes
   for(const note of notes){
     if(note.hit)continue;
     const lx=laneStartX+note.lane*(LANE_W+LANE_GAP);
     const nx=lx+LANE_W/2;
     const ny=note.y;
+    const [cr,cg,cb]=EXPR_COLORS_RGB[note.lane];
 
-    // Note background
-    gx.fillStyle=note.missed?'#333':EXPR_COLORS[note.lane];
-    gx.globalAlpha=note.missed?0.3:0.9;
-    gx.beginPath();
-    gx.arc(nx,ny,NOTE_SIZE/2,0,Math.PI*2);
-    gx.fill();
+    // Trail behind note
+    if(!note.missed && ny>0){
+      const tgrd=gx.createLinearGradient(0,ny-60,0,ny);
+      tgrd.addColorStop(0,`rgba(${cr},${cg},${cb},0)`);
+      tgrd.addColorStop(1,`rgba(${cr},${cg},${cb},0.15)`);
+      gx.fillStyle=tgrd;
+      gx.fillRect(lx+8,ny-60,LANE_W-16,60);
+    }
 
-    // Note border
-    gx.strokeStyle='#fff';
-    gx.lineWidth=2;
-    gx.globalAlpha=note.missed?0.2:0.6;
-    gx.stroke();
-    gx.globalAlpha=1;
+    // Note rotation
+    note.rot+=0.03;
 
-    // Emoji
+    // Combo fire effect on notes
+    if(comboTier>=1 && !note.missed){
+      const fireR=NOTE_SIZE/2+4+Math.sin(frameCount*0.2+note.y)*3;
+      gx.globalAlpha=0.2+comboTier*0.1;
+      gx.strokeStyle=comboTier>=3?'#f00':comboTier>=2?'#f80':'#ff0';
+      gx.lineWidth=3;
+      gx.beginPath();gx.arc(nx,ny,fireR,0,Math.PI*2);gx.stroke();
+      gx.globalAlpha=1;
+    }
+
+    // Note: diamond shape with glow
+    gx.save();
+    gx.translate(nx,ny);
+    gx.rotate(Math.PI/4+Math.sin(note.rot)*0.1);
+
+    const half=NOTE_SIZE/2*0.75;
     if(!note.missed){
-      gx.font='24px serif';
+      // Outer glow
+      gx.shadowColor=EXPR_COLORS[note.lane];
+      gx.shadowBlur=12+comboTier*4;
+      gx.fillStyle=EXPR_COLORS[note.lane];
+      gx.globalAlpha=0.9;
+      roundRect(gx,-half,-half,half*2,half*2,6);
+      gx.fill();
+      gx.shadowBlur=0;
+
+      // Inner highlight
+      gx.globalAlpha=0.3;
+      gx.fillStyle='#fff';
+      roundRect(gx,-half*0.5,-half*0.5,half,half,3);
+      gx.fill();
+    }else{
+      gx.globalAlpha=0.2;
+      gx.fillStyle='#444';
+      roundRect(gx,-half,-half,half*2,half*2,6);
+      gx.fill();
+    }
+    gx.globalAlpha=1;
+    gx.restore();
+
+    // Emoji on note
+    if(!note.missed){
+      gx.font='20px serif';
       gx.textAlign='center';
       gx.textBaseline='middle';
-      gx.fillStyle='#fff';
       gx.fillText(EXPR_EMOJI[note.lane],nx,ny);
     }
   }
 
-  // BPM display
-  gx.fillStyle='#444';
-  gx.font='12px Arial';
-  gx.textAlign='left';
-  gx.fillText(currentBPM()+' BPM',12,H-12);
+  // Particles
+  drawParticles();
 
-  // Timer
+  // BPM + timer
+  gx.fillStyle='#555';
+  gx.font='11px Arial';
+  gx.textAlign='left';
+  gx.fillText(bpm+' BPM',12,H-12);
   gx.fillText(elapsed.toFixed(1)+'s',12,H-28);
 
-  // Fake watermark
+  // Combo tier label
+  if(comboTier>=1){
+    const tierLabels=['','ON FIRE','BLAZING','SUPERNOVA'];
+    gx.font='bold 14px Impact';
+    gx.textAlign='center';
+    gx.fillStyle=comboTier>=3?'#f00':comboTier>=2?'#f80':'#ff0';
+    gx.globalAlpha=0.5+0.5*Math.sin(frameCount*0.1);
+    gx.fillText(tierLabels[comboTier],W/2,70);
+    gx.globalAlpha=1;
+  }
+
+  // Watermark
   gx.fillStyle='rgba(255,255,255,0.04)';
   gx.font='italic 14px Comic Sans MS, cursive';
   gx.textAlign='right';
   gx.fillText('stolen from eBaums lol',W-12,H-12);
 }
 
+// Rounded rect helper
+function roundRect(ctx,x,y,w,h,r){
+  ctx.beginPath();
+  ctx.moveTo(x+r,y);
+  ctx.lineTo(x+w-r,y);ctx.quadraticCurveTo(x+w,y,x+w,y+r);
+  ctx.lineTo(x+w,y+h-r);ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h);
+  ctx.lineTo(x+r,y+h);ctx.quadraticCurveTo(x,y+h,x,y+h-r);
+  ctx.lineTo(x,y+r);ctx.quadraticCurveTo(x,y,x+r,y);
+  ctx.closePath();
+}
+
 /* ── Game Over ── */
 function gameOver(){
   state='gameover';
   cancelAnimationFrame(raf);
-  stopBeat();
-  sndGameOver();
 
   // Shame photo
   shameX.drawImage(vid,0,0,240,180);
 
   setTimeout(()=>{
     show('over');
-    document.getElementById('final-score').textContent=score;
+    document.getElementById('final-score').textContent=Math.floor(score);
     document.getElementById('stats').innerHTML=
       'Time: '+elapsed.toFixed(1)+'s<br>'+
       'Perfects: '+perfects+' | Goods: '+goods+' | Misses: '+misses+'<br>'+
