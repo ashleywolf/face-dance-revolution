@@ -158,7 +158,7 @@ const NOTE_SIZE=50;
 const PERFECT_WINDOW=22;
 const GOOD_WINDOW=45;
 
-const BASE_BPM=80;
+const BASE_BPM=60;
 const BPM_RAMP=2;
 const MAX_BPM=160;
 
@@ -362,7 +362,7 @@ async function go(){
       state='playing';
       t0=performance.now();
       elapsed=0;
-      nextNoteT=1.5;
+      nextNoteT=2.5; // first note at 2.5s -- give people time to orient
       document.getElementById('cal').classList.remove('active');
       cancelAnimationFrame(raf);
       gameLoop();
@@ -443,15 +443,18 @@ function gameLoop(){
     spawnNote();
     const baseGap=beatInterval;
     const r=Math.random();
+    // Early game: wider gaps between notes
+    const easyMult=elapsed<10?1.6:elapsed<20?1.2:1.0;
     if(r<0.15 && bpm>100){
-      nextNoteT=elapsed+baseGap*0.1;
+      nextNoteT=elapsed+baseGap*0.1*easyMult;
     }else{
-      nextNoteT=elapsed+baseGap*(0.8+Math.random()*0.6);
+      nextNoteT=elapsed+baseGap*(0.8+Math.random()*0.6)*easyMult;
     }
   }
 
-  // Update notes
-  const scrollSpeed=180+elapsed*1.5;
+  // Update notes -- slower scroll at start
+  const baseScroll=elapsed<10?140:elapsed<20?160:180;
+  const scrollSpeed=baseScroll+elapsed*1.5;
   for(const note of notes){
     note.y+=scrollSpeed*(1/60);
   }
@@ -493,7 +496,16 @@ function gameLoop(){
 
 /* ── Note Spawning ── */
 function spawnNote(){
-  const lane=Math.floor(Math.random()*LANE_COUNT);
+  // Early game: only mouth and tilt for first 15s, then all 4 lanes
+  let lane;
+  if(elapsed<8){
+    lane=0; // mouth only for first 8 seconds
+  }else if(elapsed<15){
+    const easyLanes=[0,2,3]; // mouth + tilts, no brows yet
+    lane=easyLanes[Math.floor(Math.random()*easyLanes.length)];
+  }else{
+    lane=Math.floor(Math.random()*LANE_COUNT);
+  }
   notes.push({
     lane,
     expr:EXPRESSIONS[lane],
@@ -513,8 +525,13 @@ function checkNotes(){
     const laneStartX=(W-TOTAL_W)/2;
     const nx=laneStartX+note.lane*(LANE_W+LANE_GAP)+LANE_W/2;
 
+    // Wider timing windows in early game
+    const timeBonus=elapsed<15?1.4:elapsed<30?1.2:1.0;
+    const perfW=PERFECT_WINDOW*timeBonus;
+    const goodW=GOOD_WINDOW*timeBonus;
+
     if(activeExpr.has(note.expr)){
-      if(distFromHit<PERFECT_WINDOW){
+      if(distFromHit<perfW){
         note.hit=true;
         score+=100*(1+Math.floor(combo/10)*0.5);
         combo++;perfects++;
@@ -524,7 +541,7 @@ function checkNotes(){
         spawnParticles(nx,HIT_Y,EXPR_COLORS_RGB[note.lane],18,4);
         document.body.classList.add('shake');
         setTimeout(()=>document.body.classList.remove('shake'),150);
-      }else if(distFromHit<GOOD_WINDOW){
+      }else if(distFromHit<goodW){
         note.hit=true;
         score+=50*(1+Math.floor(combo/10)*0.25);
         combo++;goods++;
@@ -535,10 +552,12 @@ function checkNotes(){
       }
     }
 
-    if(!note.hit && note.y>HIT_Y+GOOD_WINDOW+10 && !note.missed){
+    if(!note.hit && note.y>HIT_Y+goodW+10 && !note.missed){
       note.missed=true;
       combo=0;misses++;
-      health=Math.max(0,health-8);
+      // Less punishing early on
+      const missPenalty=elapsed<15?4:elapsed<30?6:8;
+      health=Math.max(0,health-missPenalty);
       showGrade('MISS','miss');
       document.body.classList.add('miss-shake');
       setTimeout(()=>document.body.classList.remove('miss-shake'),200);
